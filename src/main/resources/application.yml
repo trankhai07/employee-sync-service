@@ -1,0 +1,17 @@
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/iva_db
+
+server:
+  port: 8080
+
+mqtt:
+  broker:
+    url: tcp://localhost:1883
+  response:
+    timeout-ms: 10000
+
+logging:
+  level:
+    com.vht.iva: DEBUG
