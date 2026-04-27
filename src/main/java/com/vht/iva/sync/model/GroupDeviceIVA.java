@@ -21,4 +21,7 @@ public class GroupDeviceIVA {
     private Date lastRecordFromEdge;
     private Integer recordEdgeStatus;
     private boolean isAvailableEdgeStream;
+    private String deviceId;
+    private String groupId;
+    private String camAppAddr;
 }

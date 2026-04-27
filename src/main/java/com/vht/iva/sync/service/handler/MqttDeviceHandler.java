@@ -2,6 +2,7 @@ package com.vht.iva.sync.service.handler;
 
 import com.vht.iva.sync.model.DeviceIVA;
 import com.vht.iva.sync.model.Employee;
+import com.vht.iva.sync.model.GroupDeviceIVA;
 import com.vht.iva.sync.service.ResultApplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +31,7 @@ public class MqttDeviceHandler implements DeviceHandler {
     private static final int QOS = 1;
 
     @Override
-    public boolean handle(DeviceIVA device, List<Employee> batch,
+    public boolean handle(DeviceIVA device, GroupDeviceIVA group, List<Employee> batch,
                           Map<String, String> usernameToEmployeeId, String jobId) {
         try {
             String publishTopic  = buildPublishTopic(device);  // TODO: confirm topic format

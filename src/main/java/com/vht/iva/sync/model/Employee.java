@@ -7,7 +7,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 @Data
 @Document(collection = "Employee")
-@CompoundIndex(name = "groupId_id_idx", def = "{'groupId': 1, '_id': 1}")
+@CompoundIndex(name = "groupId_departmentId_id_idx", def = "{'groupId': 1, 'departmentId': 1, '_id': 1}")
 public class Employee {
 
     @Id
@@ -15,6 +15,7 @@ public class Employee {
 
     private String maNV;
     private String username;
+    private String fullName;
     private String groupId;
     private String departmentId;
     private String email;
@@ -22,4 +23,6 @@ public class Employee {
     private String workingStatus;
     private String gender;
     private long timestamp;
+    private Integer yearOfBirth;
+    private String avatarFile;
 }

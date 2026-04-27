@@ -26,11 +26,9 @@ public class EmployeePageReader {
      * @param lastId null for the first page, otherwise the _id of the last employee from the previous page
      */
     public List<Employee> nextPage(String groupId, String departmentId, String lastId) {
-        Criteria criteria = Criteria.where("groupId").is(groupId);
+        Criteria criteria = Criteria.where("groupId").is(groupId)
+                .and("departmentId").is(departmentId);
 
-        if (departmentId != null && !departmentId.isBlank()) {
-            criteria = criteria.and("departmentId").is(departmentId);
-        }
         if (lastId != null) {
             criteria = criteria.and("_id").gt(new ObjectId(lastId));
         }

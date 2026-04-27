@@ -33,7 +33,7 @@ public class DeviceSyncWorker {
     public record WorkerResult(int success, int failed) {}
 
     public WorkerResult process(DeviceIVA device, String groupId, String departmentId, String jobId) {
-        GroupDeviceIVA group = groupDeviceIVARepository.findById(device.getGroupId()).orElse(null);
+        GroupDeviceIVA group = groupDeviceIVARepository.findById(device.getId()).orElse(null);
         if (group == null) {
             log.warn("[job={}] GroupDeviceIVA not found for device {}", jobId, device.getId());
             return new WorkerResult(0, 0);
@@ -54,7 +54,7 @@ public class DeviceSyncWorker {
             Map<String, String> usernameToEmployeeId = buildUsernameMap(batch);
 
             boolean batchSuccess = executeWithRetry(
-                    () -> handler.handle(device, batch, usernameToEmployeeId, jobId),
+                    () -> handler.handle(device, group, batch, usernameToEmployeeId, jobId),
                     device.getId(), jobId);
 
             if (batchSuccess) {
