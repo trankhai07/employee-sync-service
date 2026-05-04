@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee Sync Management</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f4f6f9; color: #333; }
+  .header { background: #1a73e8; color: white; padding: 16px 24px; }
+  .header h1 { font-size: 20px; }
+  .container { max-width: 1200px; margin: 24px auto; padding: 0 16px; display: flex; flex-direction: column; gap: 20px; }
+
+  .card {
+    background: white; border-radius: 8px; padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  }
+  .card h2 { font-size: 15px; font-weight: 600; color: #444; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid #eee; display: flex; align-items: center; gap: 8px; }
+  .card h2 .tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: normal; }
+  .tag-sync   { background: #e8f0fe; color: #1a73e8; }
+  .tag-delete { background: #fce8e6; color: #ea4335; }
+  .tag-status { background: #e6f4ea; color: #34a853; }
+
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .form-row label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #666; flex: 1; min-width: 200px; }
+  .form-row label .req { color: #ea4335; }
+  .form-row input, .form-row select {
+    padding: 8px 10px; border: 1px solid #ddd; border-radius: 4px;
+    font-size: 14px; outline: none; background: white;
+  }
+  .form-row input:focus, .form-row select:focus { border-color: #1a73e8; }
+  select:disabled { color: #aaa; }
+
+  .btn {
+    padding: 9px 22px; color: white; border: none;
+    border-radius: 4px; cursor: pointer; font-size: 14px; white-space: nowrap; height: 37px;
+  }
+  .btn-blue  { background: #1a73e8; } .btn-blue:hover  { background: #1558b0; }
+  .btn-red   { background: #ea4335; } .btn-red:hover   { background: #c5221f; }
+  .btn-green { background: #34a853; } .btn-green:hover { background: #2d8e47; }
+  .btn:disabled { background: #aaa !important; cursor: not-allowed; }
+  .btn-outline {
+    padding: 7px 18px; background: white; color: #1a73e8; border: 1px solid #1a73e8;
+    border-radius: 4px; cursor: pointer; font-size: 13px; white-space: nowrap;
+  }
+  .btn-outline:hover { background: #e8f0fe; }
+
+  /* Job status box */
+  .job-box {
+    margin-top: 16px; padding: 14px 16px; border-radius: 6px;
+    border: 1px solid #e0e0e0; background: #fafafa; font-size: 13px;
+  }
+  .job-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+  .job-row:last-child { margin-bottom: 0; }
+  .job-label { color: #888; min-width: 120px; padding-top: 2px; }
+  .job-val   { font-weight: 500; flex: 1; word-break: break-all; }
+
+  .badge-job {
+    display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: bold;
+  }
+  .badge-job.ACCEPTED    { background: #e8f0fe; color: #1a73e8; }
+  .badge-job.IN_PROGRESS { background: #fef7e0; color: #f9a825; }
+  .badge-job.COMPLETED   { background: #e6f4ea; color: #34a853; }
+  .badge-job.FAILED      { background: #fce8e6; color: #ea4335; }
+
+  .spinner {
+    display: inline-block; width: 12px; height: 12px;
+    border: 2px solid #ccc; border-top-color: #1a73e8;
+    border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 4px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Summary */
+  .summary-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .summary-card {
+    flex: 1; min-width: 120px; background: white; border-radius: 8px;
+    padding: 16px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  }
+  .summary-card .num { font-size: 28px; font-weight: bold; }
+  .summary-card .lbl { font-size: 12px; color: #888; margin-top: 4px; }
+  .num.total   { color: #333; }
+  .num.success { color: #34a853; }
+  .num.failed  { color: #ea4335; }
+  .num.pending { color: #fbbc04; }
+
+  /* Table */
+  .table-card { background: white; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); overflow: hidden; }
+  .table-toolbar {
+    padding: 12px 16px; border-bottom: 1px solid #eee;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .filter-btns { display: flex; gap: 8px; }
+  .filter-btns button {
+    padding: 5px 12px; border: 1px solid #ddd; border-radius: 20px;
+    background: white; cursor: pointer; font-size: 12px;
+  }
+  .filter-btns button.active { background: #1a73e8; color: white; border-color: #1a73e8; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #f8f9fa; padding: 10px 14px; text-align: left; font-size: 13px; color: #555; border-bottom: 1px solid #eee; }
+  td { padding: 10px 14px; font-size: 13px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafafa; }
+
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; }
+  .badge.SUCCESS { background: #e6f4ea; color: #34a853; }
+  .badge.FAILED  { background: #fce8e6; color: #ea4335; }
+  .badge.PENDING { background: #fef7e0; color: #f9a825; }
+
+  .error-msg { color: #ea4335; font-size: 11px; margin-top: 4px; word-break: break-all; line-height: 1.4; }
+  .empty   { text-align: center; padding: 40px; color: #aaa; font-size: 14px; }
+  .loading { text-align: center; padding: 30px; color: #888; }
+  .hint { font-size: 12px; color: #999; margin-top: 8px; }
+
+  .btn-action {
+    padding: 4px 12px; border: none; border-radius: 4px;
+    cursor: pointer; font-size: 12px; font-weight: 500; white-space: nowrap;
+  }
+  .btn-action:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-resync { background: #fff3cd; color: #856404; border: 1px solid #ffc107; }
+  .btn-resync:hover:not(:disabled) { background: #ffc107; color: #333; }
+  .btn-delete { background: #fce8e6; color: #c0392b; border: 1px solid #ea4335; }
+  .btn-delete:hover:not(:disabled) { background: #ea4335; color: white; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Employee Sync Management</h1>
+</div>
+
+<div class="container">
+
+  <!-- ── Card 1: Sync ─────────────────────────────────────────── -->
+  <div class="card">
+    <h2>Đồng bộ Face <span class="tag tag-sync">SYNC</span></h2>
+    <div class="form-row">
+      <label>Group ID <span class="req">*</span>
+        <input id="sync-groupId" placeholder="Nhập group ID" />
+      </label>
+      <label>Department ID
+        <input id="sync-deptId" placeholder="(tùy chọn)" />
+      </label>
+      <button class="btn btn-blue" id="syncBtn" onclick="triggerJob('sync')">Bắt đầu đồng bộ</button>
+    </div>
+    <div id="sync-job-box" style="display:none" class="job-box">
+      <div class="job-row"><span class="job-label">Job ID</span><span class="job-val" id="sync-j-id">—</span></div>
+      <div class="job-row"><span class="job-label">Trạng thái</span><span id="sync-j-status"></span></div>
+      <div class="job-row" id="sync-j-devices-row" style="display:none">
+        <span class="job-label">Thiết bị</span><span class="job-val" id="sync-j-devices">—</span>
+      </div>
+      <div class="job-row" id="sync-j-counts-row" style="display:none">
+        <span class="job-label">Kết quả</span><span class="job-val" id="sync-j-counts">—</span>
+      </div>
+      <div class="job-row" id="sync-j-view-row" style="display:none">
+        <span class="job-label"></span>
+        <button class="btn-outline" onclick="jumpToStatus('sync')">Xem trạng thái chi tiết &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Card 2: Delete ───────────────────────────────────────── -->
+  <div class="card">
+    <h2>Xóa Face khỏi thiết bị <span class="tag tag-delete">DELETE</span></h2>
+    <div class="form-row">
+      <label>Group ID <span class="req">*</span>
+        <input id="del-groupId" placeholder="Nhập group ID" />
+      </label>
+      <label>Department ID
+        <input id="del-deptId" placeholder="(tùy chọn)" />
+      </label>
+      <button class="btn btn-red" id="deleteBtn" onclick="triggerJob('delete')">Xóa Face</button>
+    </div>
+    <div id="del-job-box" style="display:none" class="job-box">
+      <div class="job-row"><span class="job-label">Job ID</span><span class="job-val" id="del-j-id">—</span></div>
+      <div class="job-row"><span class="job-label">Trạng thái</span><span id="del-j-status"></span></div>
+      <div class="job-row" id="del-j-devices-row" style="display:none">
+        <span class="job-label">Thiết bị</span><span class="job-val" id="del-j-devices">—</span>
+      </div>
+      <div class="job-row" id="del-j-counts-row" style="display:none">
+        <span class="job-label">Kết quả</span><span class="job-val" id="del-j-counts">—</span>
+      </div>
+      <div class="job-row" id="del-j-view-row" style="display:none">
+        <span class="job-label"></span>
+        <button class="btn-outline" onclick="jumpToStatus('delete')">Xem trạng thái chi tiết &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Card 3: Status Filter ────────────────────────────────── -->
+  <div class="card">
+    <h2>Trạng thái đồng bộ theo thiết bị <span class="tag tag-status">STATUS</span></h2>
+    <div class="form-row">
+      <label>Group ID <span class="req">*</span>
+        <input id="st-groupId" placeholder="Nhập group ID" onblur="loadDevices()" />
+      </label>
+      <label>Thiết bị <span class="req">*</span>
+        <select id="st-deviceId">
+          <option value="">— Nhập Group ID trước —</option>
+        </select>
+      </label>
+      <label>Department ID
+        <input id="st-deptId" placeholder="(tùy chọn)" />
+      </label>
+      <button class="btn btn-green" id="searchBtn" onclick="loadStatus()">Tìm kiếm</button>
+    </div>
+    <p class="hint">Chọn đúng thiết bị để xem số liệu chính xác cho từng camera.<br>
+      <strong>Thành công</strong> = sync=true &nbsp;·&nbsp;
+      <strong>Thất bại</strong> = sync=false (kể cả sau khi xóa thất bại hoặc xóa thành công) &nbsp;·&nbsp;
+      <strong>Chưa sync</strong> = chưa có dữ liệu</p>
+  </div>
+
+  <!-- ── Summary ──────────────────────────────────────────────── -->
+  <div class="summary-row" id="summary" style="display:none">
+    <div class="summary-card"><div class="num total"   id="s-total">0</div><div class="lbl">Tổng</div></div>
+    <div class="summary-card"><div class="num success" id="s-synced">0</div><div class="lbl">Thành công</div></div>
+    <div class="summary-card"><div class="num failed"  id="s-failed">0</div><div class="lbl">Thất bại / Đã xóa</div></div>
+    <div class="summary-card"><div class="num pending" id="s-pending">0</div><div class="lbl">Chưa sync</div></div>
+  </div>
+
+  <!-- ── Table ────────────────────────────────────────────────── -->
+  <div class="table-card" id="tableCard" style="display:none">
+    <div class="table-toolbar">
+      <span id="tableInfo" style="font-size:14px;color:#555"></span>
+      <div class="filter-btns">
+        <button class="active" onclick="setFilter('ALL',this)">Tất cả</button>
+        <button onclick="setFilter('SUCCESS',this)">Thành công</button>
+        <button onclick="setFilter('FAILED',this)">Thất bại</button>
+        <button onclick="setFilter('PENDING',this)">Chưa sync</button>
+      </div>
+    </div>
+    <div id="tableBody"></div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ── State ──────────────────────────────────────────────────────
+let allData = [];
+let currentFilter = 'ALL';
+let pollTimers = { sync: null, delete: null };
+let lastJobs   = { sync: { groupId: null, deviceIds: [] }, delete: { groupId: null, deviceIds: [] } };
+let deviceLabelMap = {};
+let currentDeviceLabel = '';
+
+// ── Trigger sync / delete ─────────────────────────────────────
+
+async function triggerJob(mode) {
+  const prefix  = mode === 'sync' ? 'sync' : 'del';
+  const groupId = document.getElementById(`${prefix}-groupId`).value.trim();
+  const deptId  = document.getElementById(`${prefix}-deptId`).value.trim();
+  if (!groupId) { alert('Vui lòng nhập Group ID'); return; }
+
+  const btnId = mode === 'sync' ? 'syncBtn' : 'deleteBtn';
+  const btn   = document.getElementById(btnId);
+  btn.disabled = true;
+  btn.textContent = 'Đang gửi...';
+
+  clearInterval(pollTimers[mode]);
+
+  const url  = mode === 'sync' ? '/api/sync/employee' : '/api/sync/employee/delete';
+  const label = mode === 'sync' ? 'Bắt đầu đồng bộ' : 'Xóa Face';
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ groupId, departmentId: deptId || null })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const job = await res.json();
+
+    lastJobs[mode] = { groupId, deviceIds: [] };
+
+    const box = document.getElementById(`${prefix}-job-box`);
+    document.getElementById(`${prefix}-j-id`).textContent = job.jobId;
+    document.getElementById(`${prefix}-j-devices-row`).style.display = 'none';
+    document.getElementById(`${prefix}-j-counts-row`).style.display  = 'none';
+    document.getElementById(`${prefix}-j-view-row`).style.display    = 'none';
+    box.style.display = 'block';
+    setJobBadge(`${prefix}-j-status`, 'ACCEPTED', true);
+
+    pollTimers[mode] = setInterval(() => pollJob(mode, job.jobId), 2000);
+  } catch (e) {
+    alert(`Lỗi: ${e.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+async function pollJob(mode, jobId) {
+  try {
+    const res = await fetch(`/api/sync/employee/job/${jobId}`);
+    if (!res.ok) return;
+    const j = await res.json();
+
+    const prefix = mode === 'sync' ? 'sync' : 'del';
+    const done   = j.status === 'COMPLETED' || j.status === 'FAILED';
+    setJobBadge(`${prefix}-j-status`, j.status, !done);
+
+    if (j.deviceIds && j.deviceIds.length > 0) {
+      lastJobs[mode].deviceIds = j.deviceIds;
+      const labels = j.deviceIds.map(id => deviceLabelMap[id] || id);
+      document.getElementById(`${prefix}-j-devices`).textContent = labels.join(', ');
+      document.getElementById(`${prefix}-j-devices-row`).style.display = 'flex';
+    }
+
+    if (done) {
+      clearInterval(pollTimers[mode]);
+      document.getElementById(`${prefix}-j-counts`).textContent =
+        `Thành công: ${j.successCount ?? 0}  ·  Thất bại: ${j.failedCount ?? 0}  ·  Tổng: ${j.totalEmployees ?? 0}`;
+      document.getElementById(`${prefix}-j-counts-row`).style.display = 'flex';
+      document.getElementById(`${prefix}-j-view-row`).style.display   = 'flex';
+    }
+  } catch (_) {}
+}
+
+function setJobBadge(elId, status, spinning) {
+  const el   = document.getElementById(elId);
+  const spin = spinning ? '<span class="spinner"></span>' : '';
+  const lbl  = { ACCEPTED:'Đã tiếp nhận', IN_PROGRESS:'Đang chạy', COMPLETED:'Hoàn thành', FAILED:'Có lỗi' }[status] || status;
+  el.innerHTML = `${spin}<span class="badge-job ${status}">${lbl}</span>`;
+}
+
+function jumpToStatus(mode) {
+  const info = lastJobs[mode];
+  if (!info.groupId) return;
+  document.getElementById('st-groupId').value = info.groupId;
+  loadDevices().then(() => {
+    if (info.deviceIds.length > 0) {
+      const sel = document.getElementById('st-deviceId');
+      for (const id of info.deviceIds) {
+        for (const opt of sel.options) {
+          if (opt.value === id) { sel.value = id; break; }
+        }
+        if (sel.value === id) break;
+      }
+    }
+    document.getElementById('st-groupId').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+}
+
+// ── Devices dropdown ──────────────────────────────────────────
+
+async function loadDevices() {
+  const groupId = document.getElementById('st-groupId').value.trim();
+  const sel = document.getElementById('st-deviceId');
+  sel.innerHTML = '<option value="">Đang tải...</option>';
+  sel.disabled = true;
+
+  if (!groupId) {
+    sel.innerHTML = '<option value="">— Nhập Group ID trước —</option>';
+    return;
+  }
+
+  try {
+    const res = await fetch(`/api/sync/employee/devices?groupId=${encodeURIComponent(groupId)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const devices = await res.json();
+
+    deviceLabelMap = {};
+    if (devices.length === 0) {
+      sel.innerHTML = '<option value="">Không tìm thấy thiết bị</option>';
+    } else {
+      devices.forEach(d => { deviceLabelMap[d.deviceId] = d.label || d.deviceId; });
+      sel.innerHTML = '<option value="">— Chọn thiết bị —</option>';
+      devices.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d.deviceId;
+        opt.textContent = d.label || d.deviceId;
+        sel.appendChild(opt);
+      });
+      sel.disabled = false;
+    }
+  } catch (e) {
+    sel.innerHTML = `<option value="">Lỗi: ${e.message}</option>`;
+  }
+}
+
+// ── Status view ───────────────────────────────────────────────
+
+async function loadStatus() {
+  const groupId  = document.getElementById('st-groupId').value.trim();
+  const deviceId = document.getElementById('st-deviceId').value.trim();
+  const deptId   = document.getElementById('st-deptId').value.trim();
+
+  if (!groupId)  { alert('Vui lòng nhập Group ID'); return; }
+  if (!deviceId) { alert('Vui lòng chọn thiết bị để xem trạng thái chính xác'); return; }
+
+  currentDeviceLabel = deviceLabelMap[deviceId] || deviceId;
+
+  document.getElementById('tableBody').innerHTML = '<div class="loading">Đang tải...</div>';
+  document.getElementById('tableCard').style.display = 'block';
+  document.getElementById('summary').style.display   = 'none';
+
+  let url = `/api/sync/status?groupId=${encodeURIComponent(groupId)}&deviceId=${encodeURIComponent(deviceId)}`;
+  if (deptId) url += `&departmentId=${encodeURIComponent(deptId)}`;
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    allData = data.employees || [];
+
+    document.getElementById('s-total').textContent   = data.total;
+    document.getElementById('s-synced').textContent  = data.synced;
+    document.getElementById('s-failed').textContent  = data.failed;
+    document.getElementById('s-pending').textContent = data.pending;
+    document.getElementById('summary').style.display = 'flex';
+
+    currentFilter = 'ALL';
+    document.querySelectorAll('.filter-btns button').forEach((b, i) => b.classList.toggle('active', i === 0));
+    renderTable();
+  } catch (e) {
+    document.getElementById('tableBody').innerHTML = `<div class="empty">Lỗi: ${e.message}</div>`;
+  }
+}
+
+function setFilter(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-btns button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+
+function renderTable() {
+  const rows = currentFilter === 'ALL' ? allData : allData.filter(e => e.status === currentFilter);
+
+  const deviceTag = currentDeviceLabel
+    ? ` &nbsp;·&nbsp; <span style="color:#1a73e8;font-weight:600">${esc(currentDeviceLabel)}</span>`
+    : '';
+  document.getElementById('tableInfo').innerHTML =
+    `Hiển thị <strong>${rows.length}</strong> / ${allData.length} nhân viên${deviceTag}`;
+
+  if (rows.length === 0) {
+    document.getElementById('tableBody').innerHTML = '<div class="empty">Không có dữ liệu</div>';
+    return;
+  }
+
+  document.getElementById('tableBody').innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Mã NV</th>
+          <th>Họ tên</th>
+          <th>Username</th>
+          <th>Phòng ban</th>
+          <th>Trạng thái</th>
+          <th>Lần cập nhật cuối</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map((e, i) => `
+          <tr id="row-${e.employeeId}">
+            <td style="color:#aaa;font-size:12px">${i + 1}</td>
+            <td>${esc(e.maNV)}</td>
+            <td>${esc(e.fullName)}</td>
+            <td>${esc(e.username)}</td>
+            <td>${esc(e.department)}</td>
+            <td>
+              <span class="badge ${e.status}">${labelOf(e.status)}</span>
+              ${e.errorMessage
+                ? `<div class="error-msg">${esc(e.errorMessage)}</div>`
+                : ''}
+            </td>
+            <td>${e.lastModified ? new Date(e.lastModified).toLocaleString('vi-VN') : '—'}</td>
+            <td id="action-${e.employeeId}">${actionCell(e)}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function actionCell(e) {
+  // PENDING có thể không có deviceId (chưa có FaceDepotEmployee) → dùng device đang xem
+  const deviceId = e.deviceId || document.getElementById('st-deviceId').value.trim();
+  if ((e.status === 'FAILED' || e.status === 'PENDING') && deviceId) {
+    return `<button class="btn-action btn-resync"
+               onclick="resyncEmployee('${e.employeeId}','${deviceId}',this)">
+               Sync lại
+             </button>`;
+  }
+  if (e.status === 'SUCCESS' && deviceId) {
+    return `<button class="btn-action btn-delete"
+               onclick="deleteEmployee('${e.employeeId}','${deviceId}',this)">
+               Xóa
+             </button>`;
+  }
+  return '—';
+}
+
+async function resyncEmployee(employeeId, deviceId, btn) {
+  await personAction('/api/sync/employee/person/resync', employeeId, deviceId, btn);
+}
+
+async function deleteEmployee(employeeId, deviceId, btn) {
+  await personAction('/api/sync/employee/person/delete', employeeId, deviceId, btn);
+}
+
+async function personAction(url, employeeId, deviceId, btn) {
+  btn.disabled = true;
+  const origText = btn.textContent;
+  btn.textContent = '...';
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ employeeId, deviceId })
+    });
+    const data = await res.json();
+    if (data.success) {
+      // Reload lại toàn bộ bảng để cập nhật trạng thái mới
+      await loadStatus();
+    } else {
+      alert(`Thất bại: ${data.message || 'Lỗi không xác định'}`);
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  } catch (e) {
+    alert(`Lỗi: ${e.message}`);
+    btn.disabled = false;
+    btn.textContent = origText;
+  }
+}
+
+function labelOf(s) {
+  return { SUCCESS: 'Thành công', FAILED: 'Thất bại', PENDING: 'Chưa sync' }[s] || s;
+}
+
+function esc(v) {
+  if (v == null) return '—';
+  return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>

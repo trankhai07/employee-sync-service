@@ -9,6 +9,7 @@ import java.util.Map;
 
 public interface DeviceHandler {
 
-    boolean handle(DeviceIVA device, GroupDeviceIVA group, List<Employee> batch,
-                   Map<String, String> usernameToEmployeeId, String jobId);
+    // Returns number of employees successfully synced; -1 means fatal error (trigger retry)
+    int handle(DeviceIVA device, GroupDeviceIVA group, List<Employee> batch,
+               Map<String, String> usernameToEmployeeId, String jobId);
 }

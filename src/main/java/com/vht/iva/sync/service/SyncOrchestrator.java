@@ -13,6 +13,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -22,6 +23,7 @@ public class SyncOrchestrator {
     private final DeviceIVARepository deviceIVARepository;
     private final SyncJobRepository syncJobRepository;
     private final DeviceSyncWorker deviceSyncWorker;
+    private final GroupResolver groupResolver;
 
     private static final int MAX_CONCURRENT_DEVICES = 5;
 
@@ -41,11 +43,14 @@ public class SyncOrchestrator {
         job.setStatus("IN_PROGRESS");
         syncJobRepository.save(job);
 
-        List<DeviceIVA> devices = deviceIVARepository.findByGroupId(groupId);
+        List<String> allGroupIds = groupResolver.resolveWithDescendants(groupId);
+        List<DeviceIVA> devices = deviceIVARepository.findByGroupIdIn(allGroupIds);
         job.setTotalDevices(devices.size());
+        job.setDeviceIds(devices.stream().map(DeviceIVA::getId).toList());
         syncJobRepository.save(job);
 
-        log.info("[job={}] Starting sync — {} devices, groupId={}", jobId, devices.size(), groupId);
+        log.info("[job={}] Starting sync — {} devices across {} groups, rootGroupId={}",
+                jobId, devices.size(), allGroupIds.size(), groupId);
 
         Semaphore semaphore = new Semaphore(MAX_CONCURRENT_DEVICES);
         ExecutorService executor = Executors.newFixedThreadPool(MAX_CONCURRENT_DEVICES);
@@ -54,7 +59,7 @@ public class SyncOrchestrator {
                 .map(device -> CompletableFuture.supplyAsync(() -> {
                     try {
                         semaphore.acquire();
-                        return deviceSyncWorker.process(device, groupId, departmentId, jobId);
+                        return deviceSyncWorker.process(device, allGroupIds, departmentId, jobId);
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                         log.error("[job={}] Interrupted while waiting for semaphore", jobId);

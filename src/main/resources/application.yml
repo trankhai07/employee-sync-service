@@ -1,7 +1,7 @@
 spring:
   data:
     mongodb:
-      uri: mongodb://localhost:27017/iva_db
+      uri: ${SPRING_DATA_MONGODB_URI}
 
 server:
   port: 8080
@@ -11,6 +11,11 @@ mqtt:
     url: tcp://localhost:1883
   response:
     timeout-ms: 10000
+
+http:
+  client:
+    connect-timeout-ms: 5000
+    read-timeout-ms: 10000
 
 logging:
   level:

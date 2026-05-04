@@ -16,6 +16,7 @@ public class GroupDeviceIVA {
     private boolean mqttServer;
     private boolean userViettelService;
     private boolean useEdgeStreamWs;
+    private String camName;
     private String vmsClientId;
     private String addressEdge;
     private Date lastRecordFromEdge;

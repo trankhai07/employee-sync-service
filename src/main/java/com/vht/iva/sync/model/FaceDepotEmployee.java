@@ -23,6 +23,8 @@ public class FaceDepotEmployee {
      */
     private Boolean sync;
 
+    private String errorMessage;
+
     private Date createDate;
     private Date lastModified;
 }

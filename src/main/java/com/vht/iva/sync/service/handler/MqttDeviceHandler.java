@@ -31,8 +31,8 @@ public class MqttDeviceHandler implements DeviceHandler {
     private static final int QOS = 1;
 
     @Override
-    public boolean handle(DeviceIVA device, GroupDeviceIVA group, List<Employee> batch,
-                          Map<String, String> usernameToEmployeeId, String jobId) {
+    public int handle(DeviceIVA device, GroupDeviceIVA group, List<Employee> batch,
+                      Map<String, String> usernameToEmployeeId, String jobId) {
         try {
             String publishTopic  = buildPublishTopic(device);  // TODO: confirm topic format
             String responseTopic = publishTopic + "/response"; // TODO: confirm response topic
@@ -64,7 +64,7 @@ public class MqttDeviceHandler implements DeviceHandler {
 
             if (responseHolder[0] == null) {
                 log.warn("[job={}] MQTT timeout for device {}", jobId, device.getId());
-                return false;
+                return -1;
             }
 
             String message = responseHolder[0].optString("message", "");
@@ -73,16 +73,16 @@ public class MqttDeviceHandler implements DeviceHandler {
                 if (nestedData != null) {
                     resultApplier.apply(nestedData, device.getId(), "message", usernameToEmployeeId);
                 }
-                return true;
+                return batch.size();
             }
 
             log.warn("[job={}] MQTT device {} non-success message: {}", jobId, device.getId(), message);
             resultApplier.markAllFailed(device.getId(), usernameToEmployeeId);
-            return false;
+            return -1;
 
         } catch (Exception e) {
             log.error("[job={}] MQTT error for device {}: {}", jobId, device.getId(), e.getMessage());
-            return false;
+            return -1;
         }
     }
 

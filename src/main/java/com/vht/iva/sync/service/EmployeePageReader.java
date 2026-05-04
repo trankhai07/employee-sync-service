@@ -2,7 +2,6 @@ package com.vht.iva.sync.service;
 
 import com.vht.iva.sync.model.Employee;
 import lombok.RequiredArgsConstructor;
-import org.bson.types.ObjectId;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -19,18 +18,17 @@ public class EmployeePageReader {
 
     private static final int PAGE_SIZE = 10;
 
-    /**
-     * Returns the next page of employees using keyset pagination on _id.
-     * Index required: { groupId: 1, _id: 1 }
-     *
-     * @param lastId null for the first page, otherwise the _id of the last employee from the previous page
-     */
-    public List<Employee> nextPage(String groupId, String departmentId, String lastId) {
-        Criteria criteria = Criteria.where("groupId").is(groupId)
-                .and("departmentId").is(departmentId);
+    public List<Employee> nextPage(List<String> groupIds, String departmentId, String lastId) {
+        Criteria criteria = groupIds.size() == 1
+                ? Criteria.where("groupId").is(groupIds.get(0))
+                : Criteria.where("groupId").in(groupIds);
+
+        if (departmentId != null && !departmentId.isBlank()) {
+            criteria = criteria.and("department").is(departmentId);
+        }
 
         if (lastId != null) {
-            criteria = criteria.and("_id").gt(new ObjectId(lastId));
+            criteria = criteria.and("_id").gt(lastId);
         }
 
         Query query = new Query(criteria)

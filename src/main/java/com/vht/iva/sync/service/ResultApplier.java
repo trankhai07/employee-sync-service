@@ -62,18 +62,30 @@ public class ResultApplier {
 
             String employeeId = usernameToEmployeeId.get(personId);
             if (employeeId != null) {
-                upsertStatus(deviceId, employeeId, hasSuccess);
+                upsertStatus(deviceId, employeeId, hasSuccess, null);
             } else {
                 log.warn("personId '{}' not found in usernameToEmployeeId map", personId);
             }
         }
     }
 
-    public void markAllFailed(String deviceId, Map<String, String> usernameToEmployeeId) {
-        usernameToEmployeeId.values().forEach(employeeId -> upsertStatus(deviceId, employeeId, false));
+    public void markOne(String deviceId, String employeeId, boolean success) {
+        upsertStatus(deviceId, employeeId, success, null);
     }
 
-    private void upsertStatus(String deviceId, String employeeId, boolean success) {
+    public void markOne(String deviceId, String employeeId, boolean success, String errorMessage) {
+        upsertStatus(deviceId, employeeId, success, errorMessage);
+    }
+
+    public void markDeleted(String deviceId, String employeeId) {
+        upsertStatus(deviceId, employeeId, null, null);
+    }
+
+    public void markAllFailed(String deviceId, Map<String, String> usernameToEmployeeId) {
+        usernameToEmployeeId.values().forEach(employeeId -> upsertStatus(deviceId, employeeId, false, null));
+    }
+
+    private void upsertStatus(String deviceId, String employeeId, Boolean sync, String errorMessage) {
         Optional<FaceDepotEmployee> existing =
                 faceDepotEmployeeRepository.findByDeviceIdAndEmployeeId(deviceId, employeeId);
 
@@ -85,7 +97,8 @@ public class ResultApplier {
             return f;
         });
 
-        record.setSync(success);
+        record.setSync(sync);
+        record.setErrorMessage(Boolean.TRUE.equals(sync) ? null : errorMessage);
         record.setLastModified(new Date());
         faceDepotEmployeeRepository.save(record);
     }
