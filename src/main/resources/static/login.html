@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Đăng nhập</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f0f2f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,.12);
+            padding: 40px 36px;
+            width: 360px;
+        }
+        h2 { font-size: 20px; margin-bottom: 24px; color: #1a1a1a; }
+        label { display: block; font-size: 13px; color: #555; margin-bottom: 4px; }
+        input {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color .2s;
+        }
+        input:focus { border-color: #1677ff; }
+        .field { margin-bottom: 16px; }
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #1677ff;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+        button:hover { background: #0958d9; }
+        button:disabled { background: #b0c4e8; cursor: not-allowed; }
+        .error {
+            color: #ff4d4f;
+            font-size: 13px;
+            margin-top: 12px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>Đăng nhập hệ thống</h2>
+    <div class="field">
+        <label for="username">Tên đăng nhập</label>
+        <input id="username" type="text" placeholder="Nhập tên đăng nhập" autocomplete="username"/>
+    </div>
+    <div class="field">
+        <label for="password">Mật khẩu</label>
+        <input id="password" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password"/>
+    </div>
+    <button id="loginBtn" onclick="doLogin()">Đăng nhập</button>
+    <div class="error" id="errorMsg"></div>
+</div>
+
+<script>
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+    async function doLogin() {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        const btn = document.getElementById('loginBtn');
+        const err = document.getElementById('errorMsg');
+
+        if (!username || !password) {
+            showError('Vui lòng nhập đầy đủ thông tin');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Đang đăng nhập...';
+        err.style.display = 'none';
+
+        try {
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+
+            if (res.ok) {
+                window.location.href = '/sync-status.html';
+            } else {
+                const data = await res.json().catch(() => ({}));
+                showError(data.error || 'Đăng nhập thất bại');
+            }
+        } catch {
+            showError('Lỗi kết nối máy chủ');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Đăng nhập';
+        }
+    }
+
+    function showError(msg) {
+        const err = document.getElementById('errorMsg');
+        err.textContent = msg;
+        err.style.display = 'block';
+    }
+</script>
+</body>
+</html>

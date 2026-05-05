@@ -4,6 +4,7 @@ import com.vht.iva.sync.model.DeviceIVA;
 import com.vht.iva.sync.model.Employee;
 import com.vht.iva.sync.model.Group;
 import com.vht.iva.sync.model.GroupDeviceIVA;
+import com.vht.iva.sync.service.AuthService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
@@ -34,8 +35,13 @@ public class DevConfig {
     }
 
     @Bean
-    public ApplicationRunner seedData(MongoTemplate mongo) {
+    public ApplicationRunner seedData(MongoTemplate mongo, AuthService authService) {
         return args -> {
+            // Dev user: admin / admin123
+            if (mongo.getCollection("User").countDocuments() == 0) {
+                authService.createUser("admin", "admin123");
+                log.info("[DEV] Seeded user: admin / admin123");
+            }
             // save() upserts by _id — safe to call repeatedly without needing auth for drop
             DeviceIVA device = new DeviceIVA();
             device.setId("device-001");

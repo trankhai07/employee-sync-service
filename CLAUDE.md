@@ -12,11 +12,11 @@ export PATH=$JAVA_HOME/bin:$PATH
 # Build (skip tests)
 mvn clean package -DskipTests
 
-# Run (production — requires SPRING_DATA_MONGODB_URI env var)
-SPRING_DATA_MONGODB_URI=mongodb://... mvn spring-boot:run
+# Run (production — requires MongoDB env vars)
+MONGO_HOST=... MONGO_USERNAME=... MONGO_PASSWORD=... MONGO_DATABASE=... mvn spring-boot:run
 
-# Run (dev mode — stub camera + seed data)
-SPRING_DATA_MONGODB_URI=mongodb://... mvn spring-boot:run -Dspring-boot.run.profiles=dev
+# Run (dev mode — stub camera + seed data; seeds admin/admin123 user)
+MONGO_HOST=... MONGO_USERNAME=... MONGO_PASSWORD=... MONGO_DATABASE=... mvn spring-boot:run -Dspring-boot.run.profiles=dev
 
 # Run tests
 mvn test
@@ -44,13 +44,18 @@ See `.env.example` for required environment variables.
 
 All credentials are externalized — never hardcoded in committed files.
 
-| Variable | Description |
-|---|---|
-| `SPRING_DATA_MONGODB_URI` | Full MongoDB connection URI (URL-encoded password) |
-| `MONGO_USERNAME` | MongoDB root username (docker-compose only) |
-| `MONGO_PASSWORD` | MongoDB root password (docker-compose only) |
-| `MONGO_DATABASE` | MongoDB database name (docker-compose only) |
-| `APP_PORT` | Host port to bind (docker-compose, default: 8080) |
+`MongoConfig` builds the connection URI from individual parts and URL-encodes special characters automatically (no manual encoding needed).
+
+| Variable | Default | Description |
+|---|---|---|
+| `MONGO_HOST` | `localhost` | MongoDB host |
+| `MONGO_PORT` | `27017` | MongoDB port |
+| `MONGO_USERNAME` | `ivacamadmin` | MongoDB username |
+| `MONGO_PASSWORD` | — | MongoDB password (special chars safe, auto-encoded) |
+| `MONGO_DATABASE` | `ivacamdb` | MongoDB database name |
+| `MONGO_AUTH_DATABASE` | `ivacamdb` | MongoDB auth source database |
+| `APP_IMAGE` | `employee-sync-service:latest` | Docker image to run (docker-compose) |
+| `APP_PORT` | `8080` | Host port to bind (docker-compose) |
 
 ## Architecture
 
@@ -149,6 +154,8 @@ MQTT is **disabled**. Devices with `GroupDeviceIVA.isMqttServer() == true` are s
 | `SyncJob` | `SyncJob` | `status: ACCEPTED → IN_PROGRESS → COMPLETED / FAILED`, `deviceIds` (List) |
 | `FaceDepotEmployee` | `FaceDepotEmployee` | `deviceId`, `employeeId`, `sync` (Boolean), `errorMessage`, `lastModified` |
 | `Group` | `Group` | `id`, `name`, `ancestorIds` (List) — used for group tree traversal |
+| `User` | `User` | `username`, `password` (PBKDF2 hash), `groupId`, `groupAncestorIds` |
+| `UserSession` | `UserSession` | `userId`, `username`, `remoteAddress`, `userAgent`, `createDate`, `lastModified` |
 
 **Important field mappings** (DB name ≠ Java field name):
 - `Employee.department` → Java field `departmentId` (`@Field("department")`)
@@ -190,6 +197,24 @@ Features:
 Backed by `SyncStatusController`: `GET /api/sync/status?groupId=&deviceId=&departmentId=`  
 When `deviceId` is provided, queries `FaceDepotEmployee` by device. When omitted, merges across all devices (best status wins: true > false > null).
 
+### Authentication
+
+Session-based auth via `SESSION_TOKEN` cookie (httpOnly, path=/, maxAge=86400s).
+
+`SessionAuthFilter` is registered at order 1 and covers `/api/*` and `/sync-status.html`:
+- `/api/auth/login` and `/api/auth/logout` are always allowed through
+- Unauthenticated HTML requests → redirect to `/login.html`
+- Unauthenticated API requests → `401 { "error": "Phiên đăng nhập hết hạn" }`
+
+Endpoints:
+```
+POST /api/auth/login    { username, password } → sets SESSION_TOKEN cookie
+POST /api/auth/logout                          → clears SESSION_TOKEN cookie
+```
+
+Password storage: PBKDF2-HMAC-SHA1, stored as `"iterations:salt_hex:hash_hex"` in the `User.password` field.  
+`AuthService.createUser()` generates the hash; `AuthService.validate(token)` looks up `UserSession` by token.
+
 ## Dev profile (`--spring.profiles.active=dev`)
 
 - Replaces `RestTemplate` with `CameraStubInterceptor` — intercepts all camera HTTP calls, returns fixed responses
@@ -197,6 +222,7 @@ When `deviceId` is provided, queries `FaceDepotEmployee` by device. When omitted
 - Seeds MongoDB with 2 devices (`device-001`/`group-001`, `device-002`/`group-002`), 4 employees, and a group tree
 - Dev seed uses 24-char hex IDs for employees
 - `GroupDeviceIVA` in seed **must** have `deviceId` set to match `DeviceIVA._id`
+- Seeds a default user `admin / admin123` into the `User` collection (only if collection is empty)
 
 ## TODOs
 

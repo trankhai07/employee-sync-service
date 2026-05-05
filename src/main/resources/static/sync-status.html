@@ -121,12 +121,22 @@
   .btn-resync:hover:not(:disabled) { background: #ffc107; color: #333; }
   .btn-delete { background: #fce8e6; color: #c0392b; border: 1px solid #ea4335; }
   .btn-delete:hover:not(:disabled) { background: #ea4335; color: white; }
+  .btn-logout {
+    background: rgba(255,255,255,0.15); color: white;
+    border: 1px solid rgba(255,255,255,0.4); border-radius: 4px;
+    padding: 6px 14px; cursor: pointer; font-size: 13px;
+  }
+  .btn-logout:hover { background: rgba(255,255,255,0.25); }
+  .header-inner { display: flex; align-items: center; justify-content: space-between; }
 </style>
 </head>
 <body>
 
 <div class="header">
+  <div class="header-inner">
   <h1>Employee Sync Management</h1>
+  <button class="btn-logout" onclick="doLogout()">Đăng xuất</button>
+  </div>
 </div>
 
 <div class="container">
@@ -532,6 +542,11 @@ function labelOf(s) {
 function esc(v) {
   if (v == null) return '—';
   return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function doLogout() {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  window.location.href = '/login.html';
 }
 </script>
 </body>
